@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Siber Kuşak Tarayıcı</title>
+  <style>
+    /* =========================================================
+       1. RENK DEĞİŞKENLERİ (TEMA AYARLARI)
+       Renkleri değiştirmek için sadece bu bölümü düzenleyebilirsin.
+       ========================================================= */
+    :root {
+      --bg: #0b0f14;        /* Ana arka plan rengi */
+      --panel: #121923;     /* Kart ve arama kutusu arka plan rengi */
+      --accent: #00e676;    /* Ana vurgu rengi (neon yeşil) */
+      --accent-2: #00b0ff;  /* İkincil vurgu rengi (mavi) */
+      --text: #e6edf3;      /* Ana metin rengi */
+      --muted: #8b98a5;     /* İkincil / soluk metin rengi */
+      --border: rgba(230, 237, 243, 0.1); /* İnce çerçeve rengi */
+    }
+
+    /* =========================================================
+       2. TEMEL SAYFA STİLLERİ
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 24px 20px;
+      background-color: var(--bg);
+      /* Arka plana çok hafif bir siber güvenlik atmosferi katan yumuşak ışık */
+      background-image:
+        radial-gradient(circle at 25% 15%, rgba(0, 230, 118, 0.06), transparent 45%),
+        radial-gradient(circle at 80% 20%, rgba(0, 176, 255, 0.05), transparent 45%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       3. SAĞ ÜST CANLI SAAT VE TARİH
+       ========================================================= */
+    .clock-box {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      padding: 10px 16px;
+      background-color: rgba(18, 25, 35, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-align: right;
+      user-select: none;
+    }
+
+    .clock-time {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(0, 230, 118, 0.35);
+    }
+
+    .clock-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* =========================================================
+       4. ANA İÇERİK ALANI (LOGO, BAŞLIK, ARAMA, HIZLI ERİŞİM)
+       ========================================================= */
+    .main-container {
+      width: 100%;
+      max-width: 840px;
+      margin: auto 0;
+      padding: 40px 0 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .brand-logo {
+      height: 120px;
+      width: auto;
+      margin-bottom: 18px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 12px rgba(0, 230, 118, 0.18));
+    }
+
+    .brand-title {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .brand-subtitle {
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    /* =========================================================
+       5. ARAMA KUTUSU
+       ========================================================= */
+    .search-form {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 6px 6px 18px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 40px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(0, 230, 118, 0.2);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 10px 4px;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-button {
+      background-color: var(--accent);
+      color: #06130b;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .search-button:hover {
+      background-color: #1ff088;
+      box-shadow: 0 0 14px rgba(0, 230, 118, 0.4);
+    }
+
+    .search-button:active {
+      transform: scale(0.98);
+    }
+
+    /* =========================================================
+       6. HIZLI ERİŞİM KARTLARI (RESPONSIVE IZGARA)
+       ========================================================= */
+    .quick-access {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 16px;
+    }
+
+    .quick-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 22px 16px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .quick-card:hover,
+    .quick-card:focus-visible {
+      outline: none;
+      transform: translateY(-3px);
+      border-color: var(--accent-2);
+      box-shadow: 0 6px 20px rgba(0, 176, 255, 0.16);
+    }
+
+    .quick-icon {
+      font-size: 1.9rem;
+      line-height: 1;
+    }
+
+    .quick-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* =========================================================
+       7. ALT BİLGİ (FOOTER)
+       ========================================================= */
+    .footer {
+      width: 100%;
+      text-align: center;
+      padding-top: 16px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* =========================================================
+       8. KÜÇÜK EKRANLAR İÇİN DÜZENLEME
+       ========================================================= */
+    @media (max-width: 720px) {
+      .clock-box {
+        position: static;
+        align-self: flex-end;
+        margin-bottom: 12px;
+      }
+
+      .main-container {
+        padding-top: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sağ üst köşedeki canlı saat ve tarih alanı -->
+  <aside class="clock-box" aria-label="Saat ve tarih">
+    <div id="clock-time" class="clock-time">--:--:--</div>
+    <div id="clock-date" class="clock-date">Yükleniyor...</div>
+  </aside>
+
+  <!-- Ortalanmış ana başlangıç alanı -->
+  <main class="main-container">
+    <!-- Logo: logo.png bulunamazsa onerror ile gizlenir -->
+    <img
+      src="logo.jpg"
+      alt="Siber Kuşak logosu"
+      class="brand-logo"
+      onerror="this.style.display='none'"
+    >
+
+    <h1 class="brand-title">Siber Kuşak</h1>
+    <p class="brand-subtitle">Bilgisayar ve siber güvenliği uygulayarak öğren</p>
+
+    <!-- Arama ve adres çubuğu formu -->
+    <form id="search-form" class="search-form" autocomplete="off">
+      <input
+        id="search-input"
+        class="search-input"
+        type="text"
+        placeholder="Web'de ara veya bir adres (URL) yaz..."
+        aria-label="Arama veya web adresi"
+        autofocus
+      >
+      <button type="submit" class="search-button">Ara</button>
+    </form>
+
+    <!-- Hızlı erişim kartları JavaScript ile bu alana eklenir -->
+    <section id="quick-access" class="quick-access" aria-label="Hızlı erişim bağlantıları"></section>
+  </main>
+
+  <!-- Alt bilgi -->
+  <footer class="footer">
+    Siber Kuşak Tarayıcı • Python &amp; PyQt5 ile geliştirildi
+  </footer>
+
+  <script>
+    /* =========================================================
+       1. HIZLI ERİŞİM LİSTESİ
+       Yeni site eklemek veya bağlantıları değiştirmek için bu diziyi düzenle.
+       ========================================================= */
+    const hizliErisim = [
+      { baslik: "Siber Kuşak", url: "https://example.com", ikon: "🛡️" }, // BURADAKİ example.com bağlantısını kendi adresinle değiştir
+      { baslik: "Kali Lab", url: "https://example.com", ikon: "💻" },    // BURADAKİ example.com bağlantısını kendi adresinle değiştir
+      { baslik: "Google", url: "https://www.google.com", ikon: "🔎" },
+      { baslik: "YouTube", url: "https://www.youtube.com", ikon: "▶️" },
+      { baslik: "GitHub", url: "https://github.com", ikon: "🐙" },
+      { baslik: "Python Docs", url: "https://docs.python.org/3/", ikon: "🐍" }
+    ];
+
+    /* =========================================================
+       2. HIZLI ERİŞİM KARTLARINI SAYFAYA EKLEME
+       ========================================================= */
+    function hizliErisimKartlariniOlustur() {
+      const kapsayici = document.getElementById("quick-access");
+
+      hizliErisim.forEach(function (site) {
+        const kart = document.createElement("a");
+        kart.className = "quick-card";
+        kart.href = site.url;
+
+        const ikonElemani = document.createElement("span");
+        ikonElemani.className = "quick-icon";
+        ikonElemani.setAttribute("aria-hidden", "true");
+        ikonElemani.textContent = site.ikon;
+
+        const baslikElemani = document.createElement("span");
+        baslikElemani.className = "quick-title";
+        baslikElemani.textContent = site.baslik;
+
+        kart.appendChild(ikonElemani);
+        kart.appendChild(baslikElemani);
+        kapsayici.appendChild(kart);
+      });
+    }
+
+    /* =========================================================
+       3. ARAMA VE URL YÖNLENDİRME MANTIĞI
+       Girilen metin bir web adresi gibi görünüyorsa doğrudan o adrese gider,
+       değilse Google üzerinden arama yapar.
+       ========================================================= */
+    function aramaVeyaAdreseGit(girdi) {
+      const metin = girdi.trim();
+      if (!metin) {
+        return;
+      }
+
+      const protokolVarMi = /^https?:\/\//i.test(metin);
+      const urlGibiMi = protokolVarMi || (metin.includes(".") && !metin.includes(" "));
+
+      if (urlGibiMi) {
+        const hedefUrl = protokolVarMi ? metin : "https://" + metin;
+        window.location.href = hedefUrl;
+      } else {
+        window.location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(metin);
+      }
+    }
+
+    /* =========================================================
+       4. CANLI SAAT VE TARİH (TÜRKÇE - tr-TR)
+       ========================================================= */
+    
+
+    function yerImleriniEkle(liste) {
+      const kapsayici = document.getElementById("quick-access");
+      kapsayici.querySelectorAll(".yer-imi").forEach(function (e) { e.remove(); });
+      liste.slice(0, 6).forEach(function (yi) {
+        const kart = document.createElement("a");
+        kart.className = "quick-card yer-imi";
+        kart.href = yi.url;
+        const ikon = document.createElement("span");
+        ikon.className = "quick-icon";
+        ikon.textContent = "⭐";
+        const baslik = document.createElement("span");
+        baslik.className = "quick-title";
+        baslik.textContent = (yi.title || yi.url).slice(0, 24);
+        kart.appendChild(ikon);
+        kart.appendChild(baslik);
+        kapsayici.appendChild(kart);
+      });
+    }
+
+    function saatiGuncelle() {
+      const simdi = new Date();
+
+      const saatMetni = simdi.toLocaleTimeString("tr-TR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      const tarihMetni = simdi.toLocaleDateString("tr-TR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        weekday: "long"
+      });
+
+      document.getElementById("clock-time").textContent = saatMetni;
+      document.getElementById("clock-date").textContent = tarihMetni;
+    }
+
+    /* =========================================================
+       5. SAYFA YÜKLENDİĞİNDE BAŞLATMA
+       ========================================================= */
+    document.addEventListener("DOMContentLoaded", function () {
+      const aramaFormu = document.getElementById("search-form");
+      const aramaGirdisi = document.getElementById("search-input");
+
+      // Sayfa açıldığında imleci doğrudan arama kutusuna odakla
+      aramaGirdisi.focus();
+
+      // Enter tuşuna basıldığında veya "Ara" butonuna tıklandığında çalışır
+      aramaFormu.addEventListener("submit", function (olay) {
+        olay.preventDefault();
+        aramaVeyaAdreseGit(aramaGirdisi.value);
+      });
+
+      // Hızlı erişim kartlarını oluştur ve saati her saniye güncelle
+      hizliErisimKartlariniOlustur();
+      saatiGuncelle();
+      setInterval(saatiGuncelle, 1000);
+    });
+  </script>
+</body>
+</html>

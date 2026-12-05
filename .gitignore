@@ -1,0 +1,12 @@
+# Kişisel tarayıcı verileri (GitHub'a yüklenmesin)
+history.json
+bookmarks.json
+
+# Python ve paketleme çıktıları
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.spec
